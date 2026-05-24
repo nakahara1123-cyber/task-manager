@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>都市環境設計 タスク管理</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e5e7eb;
+    --text: #1f2937;
+    --text-muted: #6b7280;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --strict: #b91c1c;
+    --high: #ef4444;
+    --mid: #f59e0b;
+    --low: #10b981;
+    --discuss: #64748b;
+    --done: #9ca3af;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  header {
+    margin-bottom: 28px;
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: 0.02em;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+
+  .card h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 14px;
+    color: var(--text);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .form-row.split {
+    grid-template-columns: 120px 1fr 130px auto;
+    align-items: end;
+  }
+
+  @media (max-width: 720px) {
+    .form-row.split { grid-template-columns: 1fr 1fr; }
+    .form-row.split .submit-wrap { grid-column: 1 / -1; }
+  }
+
+  .form-row.split .submit-wrap button { width: 100%; }
+
+  .field-group {
+    margin-bottom: 14px;
+  }
+
+  .field-group .label { margin-top: 0; }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 6fr 4fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .field-row { grid-template-columns: 1fr; }
+  }
+
+  .field-row .field-group { margin-bottom: 0; }
+
+  .submit-row {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .submit-row .priority-group {
+    width: 140px;
+  }
+
+  .submit-row .submit-wrap button {
+    padding: 9px 28px;
+  }
+
+  .input-mode {
+    display: flex;
+    gap: 0;
+    margin-bottom: 10px;
+    background: #f3f4f6;
+    border-radius: 8px;
+    padding: 3px;
+    width: fit-content;
+  }
+
+  .input-mode button {
+    background: transparent;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+
+  .input-mode button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+
+  input[type="text"], input[type="date"], select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  button.primary:hover { background: var(--accent-hover); }
+
+  button.ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  button.ghost:hover { background: #f9fafb; border-color: #d1d5db; }
+
+  button.danger { color: var(--high); }
+  button.danger:hover { background: #fef2f2; border-color: #fecaca; }
+
+  .preset-manage {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    flex-wrap: wrap;
+  }
+
+  .preset-manage small {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .filter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover { background: #f9fafb; }
+
+  .filter-btn.active {
+    background: var(--text);
+    color: white;
+    border-color: var(--text);
+  }
+
+  .filter-btn .count {
+    margin-left: 6px;
+    font-size: 11px;
+    opacity: 0.8;
+  }
+
+  .task-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .task-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+    box-shadow: var(--shadow);
+    transition: opacity 0.15s;
+  }
+
+  .task-item[data-priority="strict"] { border-left-color: var(--strict); }
+  .task-item[data-priority="high"] { border-left-color: var(--high); }
+  .task-item[data-priority="mid"] { border-left-color: var(--mid); }
+  .task-item[data-priority="low"] { border-left-color: var(--low); }
+  .task-item[data-priority="discuss"] { border-left-color: var(--discuss); }
+  .task-item.done { opacity: 0.6; border-left-color: var(--done); }
+  .task-item.done .task-title { text-decoration: line-through; color: var(--text-muted); }
+
+  .checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+
+  .task-body { min-width: 0; }
+
+  .task-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    word-break: break-word;
+  }
+
+  .task-detail {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 0 0 6px;
+    word-break: break-word;
+  }
+
+  .task-item.done .task-detail { text-decoration: line-through; }
+
+  .task-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .badge.strict { background: #fecaca; color: #7f1d1d; font-weight: 600; }
+  .badge.high { background: #fee2e2; color: #b91c1c; }
+  .badge.mid { background: #fef3c7; color: #b45309; }
+  .badge.low { background: #d1fae5; color: #047857; }
+  .badge.discuss { background: #e2e8f0; color: #334155; }
+  .badge.method { background: #e0e7ff; color: #3730a3; }
+
+  .due-overdue { color: var(--high); font-weight: 500; }
+  .due-today { color: var(--mid); font-weight: 500; }
+
+  .task-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* Modal */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.5);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-bg.show { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 520px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+
+  .modal h3 { margin: 0 0 16px; font-size: 16px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+
+  .preset-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .preset-tab {
+    background: transparent;
+    border: none;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+
+  .preset-tab:hover { color: var(--text); }
+  .preset-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 500;
+  }
+
+  .preset-list {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 10px;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    align-items: center;
+  }
+
+  .preset-row input { flex: 1; font-size: 13px; padding: 6px 10px; }
+
+  .preset-row button {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .preset-row button:hover { background: #fef2f2; color: var(--high); }
+
+  .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 4px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>都市環境設計　タスク管理</h1>
+    <p class="subtitle">営業・総務業務</p>
+  </header>
+
+  <!-- 追加フォーム -->
+  <div class="card">
+    <h2 id="formTitle">タスクを追加</h2>
+
+    <div class="field-group">
+      <label class="label">件名</label>
+      <div class="input-mode" data-mode-group="subject">
+        <button type="button" data-mode="direct" class="active">直接入力</button>
+        <button type="button" data-mode="select">リストから選択</button>
+      </div>
+      <input type="text" id="subjectInput" placeholder="件名を入力...">
+      <select id="subjectSelect" style="display:none;">
+        <option value="">-- リストから選択 --</option>
+      </select>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label class="label">タスク内容</label>
+        <div class="input-mode" data-mode-group="task">
+          <button type="button" data-mode="direct" class="active">直接入力</button>
+          <button type="button" data-mode="select">リストから選択</button>
+        </div>
+        <input type="text" id="taskInput" placeholder="タスク内容を入力...">
+        <select id="taskSelect" style="display:none;">
+          <option value="">-- リストから選択 --</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="label">提出方法</label>
+        <div class="input-mode" data-mode-group="method">
+          <button type="button" data-mode="direct" class="active">直接入力</button>
+          <button type="button" data-mode="select">リストから選択</button>
+        </div>
+        <input type="text" id="methodInput" placeholder="提出方法を入力...">
+        <select id="methodSelect" style="display:none;">
+          <option value="">-- リストから選択 --</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label class="label">期限日</label>
+        <input type="date" id="dueInput">
+      </div>
+      <div class="field-group">
+        <label class="label">期限時刻</label>
+        <select id="dueTimeInput">
+          <option value="">時間指定なし</option>
+          <option value="AM">午前中</option>
+          <option value="EOD">当日中</option>
+          <option value="09:00">9:00</option>
+          <option value="09:30">9:30</option>
+          <option value="10:00">10:00</option>
+          <option value="10:30">10:30</option>
+          <option value="11:00">11:00</option>
+          <option value="11:30">11:30</option>
+          <option value="12:00">12:00</option>
+          <option value="12:30">12:30</option>
+          <option value="13:00">13:00</option>
+          <option value="13:30">13:30</option>
+          <option value="14:00">14:00</option>
+          <option value="14:30">14:30</option>
+          <option value="15:00">15:00</option>
+          <option value="15:30">15:30</option>
+          <option value="16:00">16:00</option>
+          <option value="16:30">16:30</option>
+          <option value="17:00">17:00</option>
+          <option value="17:30">17:30</option>
+          <option value="18:00">18:00</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="submit-row">
+      <div class="priority-group">
+        <label class="label">優先度</label>
+        <select id="prioritySelect">
+          <option value="strict">厳守</option>
+          <option value="high">高</option>
+          <option value="mid" selected>中</option>
+          <option value="low">低</option>
+          <option value="discuss">協議</option>
+        </select>
+      </div>
+      <div class="submit-wrap">
+        <button class="primary" id="submitBtn">追加</button>
+      </div>
+    </div>
+
+    <div class="preset-manage">
+      <small>プリセット登録</small>
+      <button class="ghost" id="managePresetsBtn">プリセットを管理</button>
+      <button class="ghost" id="cancelEditBtn" style="display:none;">編集をキャンセル</button>
+    </div>
+  </div>
+
+  <!-- フィルタ -->
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-filter="all">すべて <span class="count" id="cnt-all">0</span></button>
+    <button class="filter-btn" data-filter="today">今日 <span class="count" id="cnt-today">0</span></button>
+    <button class="filter-btn" data-filter="week">今週 <span class="count" id="cnt-week">0</span></button>
+    <button class="filter-btn" data-filter="overdue">期限切れ <span class="count" id="cnt-overdue">0</span></button>
+    <button class="filter-btn" data-filter="nodate">期限なし <span class="count" id="cnt-nodate">0</span></button>
+    <button class="filter-btn" data-filter="done">完了済み <span class="count" id="cnt-done">0</span></button>
+  </div>
+
+  <!-- タスク一覧 -->
+  <ul class="task-list" id="taskList"></ul>
+</div>
+
+<!-- プリセット管理モーダル -->
+<div class="modal-bg" id="presetModal">
+  <div class="modal">
+    <h3>プリセット管理</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px;">よく使う項目を登録しておくと、追加時にリストから選べます。</p>
+
+    <div class="preset-tabs">
+      <button class="preset-tab active" data-tab="subject">件名</button>
+      <button class="preset-tab" data-tab="task">タスク内容</button>
+      <button class="preset-tab" data-tab="method">提出方法</button>
+    </div>
+
+    <div class="preset-list" id="presetList"></div>
+    <label class="label">新規追加（<span id="presetTabLabel">件名</span>）</label>
+    <div style="display:flex;gap:6px;">
+      <input type="text" id="newPreset" placeholder="入力して「追加」を押してください...">
+      <button class="primary" id="addPresetBtn">追加</button>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" id="resetPresetsBtn">このタブを初期に戻す</button>
+      <button class="primary" id="closeModalBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const STORAGE_TASKS = 'tem_tasks_v1';
+const STORAGE_PRESETS = {
+  subject: 'tem_presets_subject_v1',
+  task: 'tem_presets_v1',
+  method: 'tem_presets_method_v1'
+};
+
+const DEFAULT_PRESETS = {
+  subject: [
+    '月次営業報告',
+    '顧客見積対応',
+    '新規案件提案',
+    '契約手続き',
+    '請求業務',
+    '入金・支払確認',
+    '経費精算',
+    '備品発注・管理',
+    '会議資料準備',
+    'プロジェクト進捗管理',
+    '顧客フォローアップ',
+    '新規開拓活動',
+    '入札案件対応',
+    '設計打合せ調整',
+    '工程会議準備',
+    '法令・規制対応',
+    '社内研修企画',
+    '採用関連業務',
+    '労務・勤怠管理',
+    '月次総務報告'
+  ],
+  task: [
+    // 営業系
+    '顧客への見積書作成',
+    '提案書の準備',
+    '顧客訪問アポイント調整',
+    '契約書のレビュー',
+    '受注案件の進捗確認',
+    '新規顧客リストの整理',
+    '営業会議資料の準備',
+    '既存顧客フォローアップ連絡',
+    '競合他社の動向調査',
+    '営業実績レポート作成',
+    '商談議事録の作成',
+    'プロジェクト企画書作成',
+    '請求書送付・入金確認',
+    '案件引き合い対応',
+    '営業日報の提出',
+    // 総務系
+    '社内文書の整理・ファイリング',
+    '備品発注・在庫管理',
+    '来客対応・会議室予約',
+    '経費精算処理',
+    '社内イベントの企画・準備',
+    '勤怠管理データの確認',
+    '取引先への支払処理',
+    '郵便物の仕分け・発送',
+    '社内規程の見直し',
+    '名刺の発注手配',
+    '安全衛生委員会の資料準備',
+    '入退社手続き対応',
+    '社用車の点検・管理',
+    'オフィス清掃業者対応',
+    '月次報告書の取りまとめ'
+  ],
+  method: [
+    'メール送付',
+    '郵送',
+    '持参・直接手渡し',
+    'FAX送信',
+    '社内システム登録',
+    '共有フォルダ保存',
+    'クラウド共有（Drive / Box等）',
+    'チャット送信（Teams / Slack）',
+    '電子契約サービス',
+    '印刷・社内回覧',
+    'クライアントポータルへアップロード',
+    '上長決裁後に提出'
+  ]
+};
+
+const PRESET_LABELS = { subject: '件名', task: 'タスク内容', method: '提出方法' };
+
+const loadPresets = (key) => JSON.parse(localStorage.getItem(STORAGE_PRESETS[key]) || 'null') || DEFAULT_PRESETS[key].slice();
+
+// State
+let tasks = JSON.parse(localStorage.getItem(STORAGE_TASKS) || '[]');
+let presetStore = {
+  subject: loadPresets('subject'),
+  task: loadPresets('task'),
+  method: loadPresets('method')
+};
+let currentFilter = 'all';
+let editingId = null;
+let inputModes = { subject: 'direct', task: 'direct', method: 'direct' };
+let activePresetTab = 'subject';
+
+// Elements
+const $ = id => document.getElementById(id);
+const fields = {
+  subject: { input: $('subjectInput'), select: $('subjectSelect') },
+  task: { input: $('taskInput'), select: $('taskSelect') },
+  method: { input: $('methodInput'), select: $('methodSelect') }
+};
+const prioritySelect = $('prioritySelect');
+const dueInput = $('dueInput');
+const dueTimeInput = $('dueTimeInput');
+const submitBtn = $('submitBtn');
+const taskList = $('taskList');
+const formTitle = $('formTitle');
+const cancelEditBtn = $('cancelEditBtn');
+
+// Save helpers
+const saveTasks = () => localStorage.setItem(STORAGE_TASKS, JSON.stringify(tasks));
+const savePresets = (key) => localStorage.setItem(STORAGE_PRESETS[key], JSON.stringify(presetStore[key]));
+
+const getFieldValue = (key) => {
+  const f = fields[key];
+  return (inputModes[key] === 'direct' ? f.input.value : f.select.value).trim();
+};
+
+// Date helpers
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+const daysUntil = (dueStr) => {
+  if (!dueStr) return null;
+  const today = new Date(todayStr());
+  const due = new Date(dueStr);
+  return Math.round((due - today) / 86400000);
+};
+
+const TIME_DISPLAY = { 'AM': '午前中', 'EOD': '当日中' };
+const TIME_CUTOFF_MIN = { 'AM': 12 * 60, 'EOD': 18 * 60 };
+
+const formatDue = (dueStr, timeStr) => {
+  if (!dueStr) return '';
+  const diff = daysUntil(dueStr);
+  const [, m, d] = dueStr.split('-');
+  const dateLabel = `${parseInt(m)}/${parseInt(d)}`;
+  const displayTime = timeStr ? (TIME_DISPLAY[timeStr] || timeStr) : '';
+  const timeLabel = displayTime ? ` ${displayTime}` : '';
+  let isOverdue = diff < 0;
+  if (diff === 0 && timeStr) {
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    let cutoff;
+    if (TIME_CUTOFF_MIN[timeStr] != null) {
+      cutoff = TIME_CUTOFF_MIN[timeStr];
+    } else {
+      const [hh, mm] = timeStr.split(':').map(Number);
+      cutoff = hh * 60 + mm;
+    }
+    if (cutoff < nowMin) isOverdue = true;
+  }
+  const label = `${dateLabel}${timeLabel}`;
+  if (isOverdue) return { text: `${label} (${diff < 0 ? Math.abs(diff)+'日超過' : '時間超過'})`, cls: 'due-overdue' };
+  if (diff === 0) return { text: `${label} (今日)`, cls: 'due-today' };
+  if (diff === 1) return { text: `${label} (明日)`, cls: '' };
+  return { text: `${label} (${diff}日後)`, cls: '' };
+};
+
+// Render presets dropdown for all 3 fields
+function renderPresetSelect() {
+  Object.keys(fields).forEach(key => {
+    fields[key].select.innerHTML = '<option value="">-- リストから選択 --</option>' +
+      presetStore[key].map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+  });
+}
+
+// Render preset management list for active tab
+function renderPresetList() {
+  const list = $('presetList');
+  const arr = presetStore[activePresetTab];
+  list.innerHTML = arr.map((p, i) => `
+    <div class="preset-row">
+      <input type="text" data-idx="${i}" value="${escapeHtml(p)}">
+      <button data-del="${i}" title="削除">×</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('change', e => {
+      const i = parseInt(e.target.dataset.idx);
+      const v = e.target.value.trim();
+      if (v) { presetStore[activePresetTab][i] = v; savePresets(activePresetTab); renderPresetSelect(); }
+    });
+  });
+
+  list.querySelectorAll('button[data-del]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const i = parseInt(e.target.dataset.del);
+      presetStore[activePresetTab].splice(i, 1);
+      savePresets(activePresetTab);
+      renderPresetList();
+      renderPresetSelect();
+    });
+  });
+
+  // Update tab UI
+  document.querySelectorAll('.preset-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === activePresetTab);
+  });
+  $('presetTabLabel').textContent = PRESET_LABELS[activePresetTab];
+}
+
+// Filter & count
+function getFilteredTasks() {
+  const today = todayStr();
+  return tasks.filter(t => {
+    switch (currentFilter) {
+      case 'today': return !t.done && t.due === today;
+      case 'week': {
+        if (t.done || !t.due) return false;
+        const d = daysUntil(t.due);
+        return d >= 0 && d <= 7;
+      }
+      case 'overdue': return !t.done && t.due && daysUntil(t.due) < 0;
+      case 'nodate': return !t.done && !t.due;
+      case 'done': return t.done;
+      default: return !t.done;
+    }
+  });
+}
+
+function updateCounts() {
+  const today = todayStr();
+  const counts = { all: 0, today: 0, week: 0, overdue: 0, nodate: 0, done: 0 };
+  tasks.forEach(t => {
+    if (t.done) { counts.done++; return; }
+    counts.all++;
+    if (t.due === today) counts.today++;
+    if (t.due) {
+      const d = daysUntil(t.due);
+      if (d >= 0 && d <= 7) counts.week++;
+      if (d < 0) counts.overdue++;
+    } else {
+      counts.nodate++;
+    }
+  });
+  Object.entries(counts).forEach(([k, v]) => $(`cnt-${k}`).textContent = v);
+}
+
+// Render task list
+function renderTasks() {
+  updateCounts();
+  const filtered = getFilteredTasks();
+
+  // Sort: incomplete first, then by due date (no date last), then by priority
+  const priorityOrder = { strict: 0, high: 1, mid: 2, low: 3, discuss: 4 };
+  filtered.sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.due && !b.due) return -1;
+    if (!a.due && b.due) return 1;
+    if (a.due && b.due && a.due !== b.due) return a.due.localeCompare(b.due);
+    return (priorityOrder[a.priority] ?? 99) - (priorityOrder[b.priority] ?? 99);
+  });
+
+  if (filtered.length === 0) {
+    taskList.innerHTML = '<div class="empty">該当するタスクはありません</div>';
+    return;
+  }
+
+  const priorityLabel = { strict: '厳守', high: '高', mid: '中', low: '低', discuss: '協議' };
+
+  taskList.innerHTML = filtered.map(t => {
+    const due = formatDue(t.due, t.dueTime);
+    const subject = t.subject || (t.title || '');
+    const detail = t.detail || '';
+    const method = t.method || '';
+    const headline = subject || detail;
+    const sub = subject && detail ? detail : '';
+    return `
+      <li class="task-item ${t.done ? 'done' : ''}" data-priority="${t.priority}">
+        <input type="checkbox" class="checkbox" data-toggle="${t.id}" ${t.done ? 'checked' : ''}>
+        <div class="task-body">
+          <p class="task-title">${escapeHtml(headline)}</p>
+          ${sub ? `<p class="task-detail">${escapeHtml(sub)}</p>` : ''}
+          <div class="task-meta">
+            <span class="badge ${t.priority}">優先度：${priorityLabel[t.priority]}</span>
+            ${t.due ? `<span class="${due.cls || ''}">期限：${due.text}</span>` : '<span>期限なし</span>'}
+            ${method ? `<span class="badge method">提出：${escapeHtml(method)}</span>` : ''}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="ghost" data-edit="${t.id}">編集</button>
+          <button class="ghost danger" data-del="${t.id}">削除</button>
+        </div>
+      </li>
+    `;
+  }).join('');
+
+  taskList.querySelectorAll('[data-toggle]').forEach(el => {
+    el.addEventListener('change', () => toggleTask(el.dataset.toggle));
+  });
+  taskList.querySelectorAll('[data-edit]').forEach(el => {
+    el.addEventListener('click', () => startEdit(el.dataset.edit));
+  });
+  taskList.querySelectorAll('[data-del]').forEach(el => {
+    el.addEventListener('click', () => deleteTask(el.dataset.del));
+  });
+}
+
+// CRUD
+function addOrUpdateTask() {
+  const subject = getFieldValue('subject');
+  const detail = getFieldValue('task');
+  const method = getFieldValue('method');
+  if (!subject && !detail) {
+    alert('件名またはタスク内容を入力してください');
+    return;
+  }
+  const priority = prioritySelect.value;
+  const due = dueInput.value || null;
+  const dueTime = dueTimeInput.value || null;
+
+  if (editingId) {
+    const t = tasks.find(x => x.id === editingId);
+    if (t) {
+      t.subject = subject; t.detail = detail; t.method = method;
+      t.priority = priority; t.due = due; t.dueTime = dueTime;
+    }
+    cancelEdit();
+  } else {
+    tasks.push({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+      subject, detail, method, priority, due, dueTime,
+      done: false, created: Date.now()
+    });
+  }
+
+  saveTasks();
+  resetForm();
+  renderTasks();
+}
+
+function toggleTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (t) { t.done = !t.done; saveTasks(); renderTasks(); }
+}
+
+function deleteTask(id) {
+  if (!confirm('このタスクを削除しますか？')) return;
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  if (editingId === id) cancelEdit();
+  renderTasks();
+}
+
+function startEdit(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  editingId = id;
+  formTitle.textContent = 'タスクを編集';
+  submitBtn.textContent = '更新';
+  cancelEditBtn.style.display = '';
+  ['subject', 'task', 'method'].forEach(k => setInputMode(k, 'direct'));
+  fields.subject.input.value = t.subject || '';
+  fields.task.input.value = t.detail || '';
+  fields.method.input.value = t.method || '';
+  prioritySelect.value = t.priority;
+  dueInput.value = t.due || '';
+  dueTimeInput.value = t.dueTime || '';
+  fields.subject.input.focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEdit() {
+  editingId = null;
+  formTitle.textContent = 'タスクを追加';
+  submitBtn.textContent = '追加';
+  cancelEditBtn.style.display = 'none';
+  resetForm();
+}
+
+function resetForm() {
+  Object.values(fields).forEach(f => { f.input.value = ''; f.select.value = ''; });
+  prioritySelect.value = 'mid';
+  dueInput.value = '';
+  dueTimeInput.value = '';
+}
+
+// Input mode (per field)
+function setInputMode(key, mode) {
+  inputModes[key] = mode;
+  const group = document.querySelector(`[data-mode-group="${key}"]`);
+  group.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  fields[key].input.style.display = mode === 'direct' ? '' : 'none';
+  fields[key].select.style.display = mode === 'select' ? '' : 'none';
+}
+
+// Util
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+// Event bindings
+submitBtn.addEventListener('click', addOrUpdateTask);
+cancelEditBtn.addEventListener('click', cancelEdit);
+
+// Per-field bindings for the 3 input groups
+Object.keys(fields).forEach(key => {
+  const f = fields[key];
+  f.input.addEventListener('keydown', e => { if (e.key === 'Enter') addOrUpdateTask(); });
+  f.select.addEventListener('change', () => {
+    if (f.select.value) f.input.value = f.select.value;
+  });
+});
+
+document.querySelectorAll('.input-mode').forEach(group => {
+  const key = group.dataset.modeGroup;
+  group.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => setInputMode(key, btn.dataset.mode));
+  });
+});
+
+$('filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  currentFilter = btn.dataset.filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderTasks();
+});
+
+// Preset modal
+$('managePresetsBtn').addEventListener('click', () => {
+  renderPresetList();
+  $('presetModal').classList.add('show');
+});
+$('closeModalBtn').addEventListener('click', () => $('presetModal').classList.remove('show'));
+$('presetModal').addEventListener('click', e => {
+  if (e.target.id === 'presetModal') $('presetModal').classList.remove('show');
+});
+
+$('addPresetBtn').addEventListener('click', () => {
+  const v = $('newPreset').value.trim();
+  if (!v) return;
+  if (presetStore[activePresetTab].includes(v)) { alert('既に登録されています'); return; }
+  presetStore[activePresetTab].push(v);
+  savePresets(activePresetTab);
+  renderPresetList();
+  renderPresetSelect();
+  $('newPreset').value = '';
+});
+
+$('newPreset').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('addPresetBtn').click();
+});
+
+$('resetPresetsBtn').addEventListener('click', () => {
+  if (!confirm(`「${PRESET_LABELS[activePresetTab]}」のプリセットを初期リストに戻しますか？`)) return;
+  presetStore[activePresetTab] = DEFAULT_PRESETS[activePresetTab].slice();
+  savePresets(activePresetTab);
+  renderPresetList();
+  renderPresetSelect();
+});
+
+// Preset tab switching
+document.querySelectorAll('.preset-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activePresetTab = btn.dataset.tab;
+    renderPresetList();
+  });
+});
+
+// Initial render
+renderPresetSelect();
+renderTasks();
+</script>
+</body>
+</html>
